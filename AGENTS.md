@@ -11,10 +11,10 @@
 
 ## Consumers
 
-- The private `c6s-server` carries an exact copy of one commit of this repository. Merge
-  here first, then update the copy there.
+- The private `c6s-server` requires one commit of this module. Merge here first, then
+  update its `go.mod`.
 - The database schema and the tests against a real MySQL are in `c6s-server`. Run its
-  `make test-mysql` with the new copy for changes to `store`.
+  `make test-mysql` with the new commit for changes to `store`.
 
 ## Go and security
 
