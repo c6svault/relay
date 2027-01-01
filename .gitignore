@@ -1,0 +1,5 @@
+/bin/
+/c6s-relay
+/coverage.out
+*.test
+.DS_Store
