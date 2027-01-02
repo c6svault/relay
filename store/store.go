@@ -155,7 +155,7 @@ func (s *Store) Create(ctx context.Context, principal relay.Principal, input rel
           LEAST(10000,(SELECT count(*) FROM action_requests a WHERE a.organization_id=$2 AND a.state='pending' AND a.expires_at>SYSDATE(6))),
           $3,SYSDATE(6),SYSDATE(6)
         FROM device_push_tokens t JOIN devices d ON d.id=t.device_id
-        WHERE t.organization_id=$2 AND d.kind='ios' AND d.trust_state='trusted'`, created.ID, principal.OrganizationID, created.ExpiresAt); err != nil {
+        WHERE t.organization_id=$2 AND d.kind IN ('ios','android') AND d.trust_state='trusted'`, created.ID, principal.OrganizationID, created.ExpiresAt); err != nil {
 		return relay.Request{}, false, fmt.Errorf("enqueue push notification: %w", err)
 	}
 	if err := appendActivity(ctx, transaction, principal.OrganizationID, relay.Activity{
@@ -309,7 +309,7 @@ func (s *Store) ApproverMLDSAKey(ctx context.Context, principal relay.Principal)
 // NOWAIT avoid a decision waiting on a concurrent bulk device writer while
 // holding the other device.
 func lockDecisionDevices(ctx context.Context, tx *tx, principal relay.Principal, decision relay.Decision) ([]byte, error) {
-	if principal.NativeClient != "ios" || principal.DeviceID != decision.ApproverDeviceID ||
+	if !relay.IsPhone(principal.NativeClient) || principal.DeviceID != decision.ApproverDeviceID ||
 		principal.DeviceID == "" || decision.SourceDeviceID == "" || principal.DeviceID == decision.SourceDeviceID {
 		return nil, relay.ErrForbidden
 	}
@@ -332,7 +332,7 @@ func lockDecisionDevices(ctx context.Context, tx *tx, principal relay.Principal,
 		if err != nil {
 			return nil, fmt.Errorf("lock action decision device: %w", err)
 		}
-		if state != "trusted" || (id == principal.DeviceID && kind != "ios") || (id == decision.SourceDeviceID && kind != "cli") {
+		if state != "trusted" || (id == principal.DeviceID && !relay.IsPhone(kind)) || (id == decision.SourceDeviceID && kind != "cli") {
 			return nil, relay.ErrForbidden
 		}
 		if id == principal.DeviceID {
@@ -581,7 +581,7 @@ func (s *Store) EndGrant(ctx context.Context, principal relay.Principal, request
 	}
 	defer transaction.Rollback(ctx)
 	source := principal.DeviceID
-	if principal.NativeClient == "ios" {
+	if relay.IsPhone(principal.NativeClient) {
 		source = ""
 	}
 	result, err := transaction.Exec(ctx, `UPDATE one_time_grants

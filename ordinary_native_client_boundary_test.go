@@ -64,6 +64,7 @@ func TestCurrentOrdinaryDecisionRequiresIOSNativePrincipal(t *testing.T) {
 				allowed              bool
 			}{
 				{"ios-principal-control", "ios", approver, true},
+				{"android", "android", approver, true},
 				{"macos", "macos", approver, false},
 				{"windows", "windows", approver, false},
 				{"cli", "cli", approver, false},
@@ -88,7 +89,7 @@ func TestCurrentOrdinaryDecisionRequiresIOSNativePrincipal(t *testing.T) {
 						return
 					}
 					if err != nil || got.State != action || store.contextCalls != 1 || store.decisionCalls != 1 {
-						t.Fatal("valid iOS control did not reach exact decision")
+						t.Fatal("valid phone did not reach exact decision")
 					}
 					if action == Approved {
 						if grant == nil || got.GrantState != GrantAvailable || reader.Len() != 32 {
