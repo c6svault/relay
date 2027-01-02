@@ -215,9 +215,14 @@ func (state GrantState) Valid() bool {
 	return state == GrantNone || state == GrantAvailable || state == GrantConsumed || state == GrantExpired
 }
 
+// IsPhone says whether a native client or device kind is a phone. Only a phone decides.
+func IsPhone(kind string) bool {
+	return kind == "ios" || kind == "android"
+}
+
 func (s *Service) Decide(ctx context.Context, principal Principal, decision Decision) (Request, *Grant, error) {
 	now := s.now().UTC()
-	if principal.NativeClient != "ios" || principal.DeviceID != decision.ApproverDeviceID ||
+	if !IsPhone(principal.NativeClient) || principal.DeviceID != decision.ApproverDeviceID ||
 		!requestID.MatchString(decision.RequestID) || !deviceID.MatchString(decision.SourceDeviceID) ||
 		!deviceID.MatchString(decision.ApproverDeviceID) || (decision.Decision != Approved && decision.Decision != Rejected) ||
 		len(decision.ApprovalNonce) != 32 || len(decision.Signature) != 64 ||
@@ -302,10 +307,10 @@ func (s *Service) ReadOTP(ctx context.Context, principal Principal, id, token st
 	return s.store.ReadOTP(ctx, principal, id, digest)
 }
 
-// EndGrant stops every further release of an approved request. An owner iPhone
+// EndGrant stops every further release of an approved request. An owner phone
 // may end any request in its organization; a CLI may end only its own.
 func (s *Service) EndGrant(ctx context.Context, principal Principal, id string) error {
-	if (principal.NativeClient != "ios" && principal.NativeClient != "cli") || !deviceID.MatchString(principal.DeviceID) || !requestID.MatchString(id) {
+	if (!IsPhone(principal.NativeClient) && principal.NativeClient != "cli") || !deviceID.MatchString(principal.DeviceID) || !requestID.MatchString(id) {
 		return ErrInvalid
 	}
 	return s.store.EndGrant(ctx, principal, id)
